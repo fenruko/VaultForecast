@@ -362,7 +362,7 @@ public final class VaultForecastCommand {
 
         private void send(Component text) {
             if (client.player != null) {
-                client.gui.getChat().addMessage(text);
+                client.gui.hud.getChat().addClientSystemMessage(text);
             }
         }
     }

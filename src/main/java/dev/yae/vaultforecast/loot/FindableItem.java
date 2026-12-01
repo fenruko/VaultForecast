@@ -97,7 +97,7 @@ public enum FindableItem {
             return false;
         }
 
-        for (Holder<Enchantment> enchantment : enchantments.getEnchantments()) {
+        for (Holder<Enchantment> enchantment : enchantments.keySet()) {
             if (enchantment.is(Enchantments.WIND_BURST)) {
                 return true;
             }

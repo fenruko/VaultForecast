@@ -40,7 +40,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import subprocess, zipfile
-          names = {'Util', 'VaultBlockEntity', 'VaultState', 'LevelEvent', 'Item', 'ItemEnchantments', 'LocalPlayer', 'HoverEvent', 'ItemStack', 'ItemStackTemplate', 'RandomSequence', 'TagParser', 'RegistryOps', 'CompoundTag', 'ListTag', 'PotionContents', 'EnchantmentHelper', 'ClientLevel', 'VaultBlock'}
+          names = {'ItemEnchantments', 'ItemStackTemplate', 'ItemStack', 'VaultBlock', 'LevelEvent', 'PotionContents', 'ClientLevel', 'MultiPlayerGameMode', 'VaultBlockEntity$Client', 'VaultState'}
           for jar in Path.home().joinpath('.gradle/caches').rglob('*.jar'):
               try:
                   with zipfile.ZipFile(jar) as z:
@@ -49,7 +49,7 @@ jobs:
                       continue
                   for cls in classes:
                       result = subprocess.run(['javap', '-classpath', str(jar), cls[:-6].replace('/', '.')], capture_output=True, text=True)
-                      text = result.stdout
+                      text = '\n'.join(line for line in result.stdout.splitlines() if any(key.lower() in line.lower() for key in ('class ', 'interface ', 'template', 'keySet', 'enchant', 'Potion', 'STATE', 'VAULT', 'levelEvent', 'useItemOn', 'tick(', 'Holder<')))
                       for start in range(0, len(text), 3000):
                           chunk = text[start:start + 3000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
                           print('::notice title=Minecraft API::' + chunk)

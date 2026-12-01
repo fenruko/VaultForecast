@@ -31,9 +31,9 @@ public interface ItemModifier {
         return (stack, context) -> {
             stack.update(
                     DataComponents.POTION_CONTENTS,
-                    PotionContents.DEFAULT,
+                    PotionContents.EMPTY,
                     potion,
-                    PotionContents::with
+                    PotionContents::withPotion
             );
             return stack;
         };

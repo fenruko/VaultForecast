@@ -68,7 +68,7 @@ public final class LootDropChatFormatter {
     }
 
     private static Style nameStyle(DisplayEntry entry) {
-        Style style = Style.EMPTY.withHoverEvent(new HoverEvent.ShowItem(entry.stack()));
+        Style style = Style.EMPTY.withHoverEvent(new HoverEvent.ShowItem(entry.stack().asTemplate()));
 
         return switch (entry.rarity()) {
             case VALUABLE -> style.withColor(ChatFormatting.WHITE).withBold(true);

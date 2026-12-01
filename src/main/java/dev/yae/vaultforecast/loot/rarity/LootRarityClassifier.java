@@ -72,7 +72,7 @@ public final class LootRarityClassifier {
             return false;
         }
 
-        for (Holder<Enchantment> enchantment : enchantments.getEnchantments()) {
+        for (Holder<Enchantment> enchantment : enchantments.keySet()) {
             if (enchantment.is(wanted)) {
                 return true;
             }

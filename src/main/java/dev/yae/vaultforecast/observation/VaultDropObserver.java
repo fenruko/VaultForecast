@@ -101,7 +101,7 @@ public final class VaultDropObserver {
             return;
         }
 
-        VaultState vaultState = state.getValue(VaultBlock.VAULT_STATE);
+        VaultState vaultState = state.getValue(VaultBlock.STATE);
         boolean ejecting = vaultState == VaultState.UNLOCKING || vaultState == VaultState.EJECTING;
 
         if (ejecting) {
@@ -112,7 +112,7 @@ public final class VaultDropObserver {
     }
 
     public void onWorldEvent(Level world, int eventId, BlockPos pos) {
-        if (eventId != LevelEvent.VAULT_EJECTS_ITEM || !watching.containsKey(pos)) {
+        if (eventId != LevelEvent.PARTICLES_VAULT_EJECT_ITEM || !watching.containsKey(pos)) {
             return;
         }
 
@@ -255,7 +255,7 @@ public final class VaultDropObserver {
     private static void message(Component text) {
         Minecraft client = Minecraft.getInstance();
         if (client.player != null) {
-            client.gui.getChat().addMessage(text);
+            client.gui.hud.getChat().addClientSystemMessage(text);
         }
     }
 
