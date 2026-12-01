@@ -3,7 +3,7 @@ package dev.yae.vaultforecast.session;
 import dev.yae.vaultforecast.generation.GenerationMethod;
 import dev.yae.vaultforecast.generation.VaultGenerationRequest;
 import dev.yae.vaultforecast.loot.VaultType;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtSizeTracker;
 import org.slf4j.Logger;
@@ -45,7 +45,7 @@ public final class VaultSessionStorage {
         }
 
         try {
-            NbtCompound root = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
+            CompoundTag root = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
 
             if (root.getInt(KEY_FORMAT, 0) != FORMAT) {
                 LOGGER.info("Ignoring the saved session at {}: it predates two-type sequences", file);
@@ -79,7 +79,7 @@ public final class VaultSessionStorage {
     }
 
     public void save(SavedSession saved) {
-        NbtCompound root = new NbtCompound();
+        CompoundTag root = new CompoundTag();
         root.putInt(KEY_FORMAT, FORMAT);
         root.putString(KEY_SESSION, saved.session());
         root.putLong(KEY_SEED, saved.seed());

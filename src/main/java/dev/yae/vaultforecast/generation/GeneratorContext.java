@@ -1,8 +1,8 @@
 package dev.yae.vaultforecast.generation;
 
-import net.minecraft.registry.RegistryWrapper;
+import net.minecraft.core.HolderLookup;
 
 import java.nio.file.Path;
 
-public record GeneratorContext(RegistryWrapper.WrapperLookup registries, Path generatorDirectory) {
+public record GeneratorContext(HolderLookup.Provider registries, Path generatorDirectory) {
 }

@@ -8,9 +8,9 @@ import dev.yae.vaultforecast.loot.VaultType;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -66,7 +66,7 @@ public final class VaultSessionManager {
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
     }
 
-    private void onJoin(MinecraftClient client) {
+    private void onJoin(Minecraft client) {
         session = SessionKey.current(client).orElse(null);
         lastSavedCandidates = null;
 
@@ -84,7 +84,7 @@ public final class VaultSessionManager {
         sessionState.clear();
     }
 
-    private void onTick(MinecraftClient client) {
+    private void onTick(Minecraft client) {
         if (session == null || ++tickCounter < AUTOSAVE_INTERVAL_TICKS) {
             return;
         }
@@ -128,17 +128,17 @@ public final class VaultSessionManager {
                 : "There was no saved vault forecast for " + session + ".";
     }
 
-    public void restore(MinecraftClient client, SavedSession saved) {
-        if (client.world == null) {
+    public void restore(Minecraft client, SavedSession saved) {
+        if (client.level == null) {
             LOGGER.warn("Joined {} without a world; skipping the saved session", saved.session());
             return;
         }
 
         VaultGenerationRequest request = saved.request();
         message(client, "Restoring %d drops per vault type for seed %d (%s)...".formatted(
-                request.count(), request.seed(), request.method().displayName()), Formatting.GRAY);
+                request.count(), request.seed(), request.method().displayName()), ChatFormatting.GRAY);
 
-        GeneratorContext context = new GeneratorContext(client.world.getRegistryManager(), directory());
+        GeneratorContext context = new GeneratorContext(client.level.registryAccess(), directory());
 
         service(client).start(
                 request,
@@ -158,18 +158,18 @@ public final class VaultSessionManager {
         return candidates;
     }
 
-    static void message(MinecraftClient client, String text, Formatting colour) {
+    static void message(Minecraft client, String text, ChatFormatting colour) {
         if (client.player != null) {
-            client.player.sendMessage(Text.literal(text).formatted(colour), false);
+            client.player.displayClientMessage(Component.literal(text).withStyle(colour), false);
         }
     }
 
-    private record RestoreSink(MinecraftClient client, SavedSession saved, VaultSessionManager manager)
+    private record RestoreSink(Minecraft client, SavedSession saved, VaultSessionManager manager)
             implements VaultGenerationService.Sink {
         @Override
         public void message(VaultGenerationService.MessageKind kind, String text) {
             if (kind == VaultGenerationService.MessageKind.ERROR) {
-                VaultSessionManager.message(client, "Could not restore the saved forecast: " + text, Formatting.RED);
+                VaultSessionManager.message(client, "Could not restore the saved forecast: " + text, ChatFormatting.RED);
             }
         }
 
@@ -194,7 +194,7 @@ public final class VaultSessionManager {
                     "Restored %d drops per vault type for seed %d (%d candidate%s)."
                             .formatted(result.countPerType(), result.seed(), saved.totalCandidates(),
                                     saved.totalCandidates() == 1 ? "" : "s"),
-                    Formatting.GREEN);
+                    ChatFormatting.GREEN);
         }
     }
 

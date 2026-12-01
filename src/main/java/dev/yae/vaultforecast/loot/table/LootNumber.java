@@ -1,6 +1,6 @@
 package dev.yae.vaultforecast.loot.table;
 
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 public interface LootNumber {
     int nextInt(LootRollContext context);
@@ -25,12 +25,12 @@ public interface LootNumber {
         return new LootNumber() {
             @Override
             public int nextInt(LootRollContext context) {
-                return MathHelper.nextInt(context.random(), min, max);
+                return Mth.nextInt(context.random(), min, max);
             }
 
             @Override
             public float nextFloat(LootRollContext context) {
-                return MathHelper.nextFloat(context.random(), min, max);
+                return Mth.nextFloat(context.random(), min, max);
             }
         };
     }
@@ -39,12 +39,12 @@ public interface LootNumber {
         return new LootNumber() {
             @Override
             public int nextInt(LootRollContext context) {
-                return MathHelper.nextInt(context.random(), Math.round(min), Math.round(max));
+                return Mth.nextInt(context.random(), Math.round(min), Math.round(max));
             }
 
             @Override
             public float nextFloat(LootRollContext context) {
-                return MathHelper.nextFloat(context.random(), min, max);
+                return Mth.nextFloat(context.random(), min, max);
             }
         };
     }

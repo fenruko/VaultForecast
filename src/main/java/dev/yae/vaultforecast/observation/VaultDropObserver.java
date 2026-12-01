@@ -5,21 +5,21 @@ import dev.yae.vaultforecast.loot.VaultType;
 import dev.yae.vaultforecast.loot.model.LootDrop;
 import dev.yae.vaultforecast.prediction.LootFinder;
 import dev.yae.vaultforecast.session.VaultSessionManager;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.VaultBlock;
-import net.minecraft.block.enums.VaultState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldEvents;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.VaultBlock;
+import net.minecraft.world.level.block.state.properties.VaultState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,49 +53,49 @@ public final class VaultDropObserver {
     }
 
     public static Optional<VaultType> getVaultType(BlockState state) {
-        if (!state.isOf(Blocks.VAULT)) {
+        if (!state.is(Blocks.VAULT)) {
             return Optional.empty();
         }
 
         return Optional.of(state.get(VaultBlock.OMINOUS) ? VaultType.OMINOUS : VaultType.NORMAL);
     }
 
-    public void onBlockInteract(World world, BlockPos pos, ItemStack heldStack) {
+    public void onBlockInteract(Level world, BlockPos pos, ItemStack heldStack) {
         VaultType type = getVaultType(world.getBlockState(pos)).orElse(null);
         if (type == null || !isKeyFor(type, heldStack)) {
             return;
         }
 
-        watching.computeIfAbsent(pos.toImmutable(), ignored -> new Watch(type));
+        watching.computeIfAbsent(pos.immutable(), ignored -> new Watch(type));
         LOGGER.debug("Watching the {} vault at {}", type.id(), pos);
     }
 
     private static boolean isKeyFor(VaultType type, ItemStack heldStack) {
         return switch (type) {
-            case NORMAL -> heldStack.isOf(Items.TRIAL_KEY);
-            case OMINOUS -> heldStack.isOf(Items.OMINOUS_TRIAL_KEY);
+            case NORMAL -> heldStack.is(Items.TRIAL_KEY);
+            case OMINOUS -> heldStack.is(Items.OMINOUS_TRIAL_KEY);
         };
     }
 
-    public Text addWatching(World world, BlockPos pos) {
-        BlockPos immutablePos = pos.toImmutable();
+    public Component addWatching(Level world, BlockPos pos) {
+        BlockPos immutablePos = pos.immutable();
         VaultType type = getVaultType(world.getBlockState(immutablePos)).orElse(null);
 
-        Text positionText = Text.literal("[" + immutablePos.toShortString() + "]").formatted(Formatting.WHITE);
+        Component positionComponent = Component.literal("[" + immutablePos.toShortString() + "]").withStyle(ChatFormatting.WHITE);
 
         if (type == null) {
-            return Text.literal("No trial vault found at ").formatted(Formatting.GRAY).append(positionText);
+            return Component.literal("No trial vault found at ").withStyle(ChatFormatting.GRAY).append(positionComponent);
         }
 
         Watch previousWatch = watching.putIfAbsent(immutablePos, new Watch(type));
 
         String verb = previousWatch != null ? "Already watching " : "Now watching ";
-        return Text.literal(verb + type.displayName() + " vault at ")
-                .formatted(Formatting.GRAY)
-                .append(positionText);
+        return Component.literal(verb + type.displayName() + " vault at ")
+                .withStyle(ChatFormatting.GRAY)
+                .append(positionComponent);
     }
 
-    public void onVaultTick(World world, BlockPos pos, BlockState state) {
+    public void onVaultTick(Level world, BlockPos pos, BlockState state) {
         Watch watch = watching.get(pos);
         if (watch == null || getVaultType(state).filter(watch.type()::equals).isEmpty()) {
             return;
@@ -111,26 +111,26 @@ public final class VaultDropObserver {
         }
     }
 
-    public void onWorldEvent(World world, int eventId, BlockPos pos) {
-        if (eventId != WorldEvents.VAULT_EJECTS_ITEM || !watching.containsKey(pos)) {
+    public void onWorldEvent(Level world, int eventId, BlockPos pos) {
+        if (eventId != LevelEvent.VAULT_EJECTS_ITEM || !watching.containsKey(pos)) {
             return;
         }
 
-        correlator.onEjection(world.getRegistryKey(), pos, tick).ifPresent(this::record);
+        correlator.onEjection(world.dimension(), pos, tick).ifPresent(this::record);
     }
 
-    public void onItemEntitySpawned(World world, ItemEntity entity) {
-        Vec3d spawnPosition = entity.getEntityPos();
+    public void onItemEntitySpawned(Level world, ItemEntity entity) {
+        Vec3 spawnPosition = entity.position();
         if (!isNearWatchedVault(spawnPosition)) {
             return;
         }
 
-        unresolvedSpawns.add(new UnresolvedSpawn(world.getRegistryKey(), entity, spawnPosition, tick));
+        unresolvedSpawns.add(new UnresolvedSpawn(world.dimension(), entity, spawnPosition, tick));
     }
 
-    private boolean isNearWatchedVault(Vec3d position) {
+    private boolean isNearWatchedVault(Vec3 position) {
         return watching.keySet().stream().anyMatch(vault ->
-                VaultEjectionCorrelator.spawnPosition(vault).squaredDistanceTo(position)
+                VaultEjectionCorrelator.spawnPosition(vault).distanceToSqr(position)
                         <= SPAWN_INTEREST_RADIUS * SPAWN_INTEREST_RADIUS);
     }
 
@@ -157,7 +157,7 @@ public final class VaultDropObserver {
 
         while (spawns.hasNext()) {
             UnresolvedSpawn spawn = spawns.next();
-            ItemStack stack = spawn.entity().getStack();
+            ItemStack stack = spawn.entity().getItem();
 
             if (!stack.isEmpty()) {
                 spawns.remove();
@@ -212,8 +212,8 @@ public final class VaultDropObserver {
         if (watch.isIncomplete() || watch.collected().isEmpty()) {
             LOGGER.warn("Discarding the {} vault observation at {}: {} stack(s) collected, marked incomplete={}",
                     watch.type().id(), pos, watch.collected().size(), watch.isIncomplete());
-            message(Text.literal("Missed part of the vault drop at " + pos.toShortString()
-                    + " - the observation was discarded").formatted(Formatting.GRAY));
+            message(Component.literal("Missed part of the vault drop at " + pos.toShortString()
+                    + " - the observation was discarded").withStyle(ChatFormatting.GRAY));
             return;
         }
 
@@ -232,30 +232,30 @@ public final class VaultDropObserver {
 
     private void report(VaultType type, Set<Integer> candidates) {
         int candidateCount = candidates.size();
-        Text prefix = Text.literal(type.displayName() + " vault: ").formatted(Formatting.GRAY);
-        Text message;
+        Component prefix = Component.literal(type.displayName() + " vault: ").withStyle(ChatFormatting.GRAY);
+        Component message;
 
         if (candidateCount == 0) {
             message = prefix.copy().append(
-                    Text.literal("could not synchronize the sequence").formatted(Formatting.GRAY));
+                    Component.literal("could not synchronize the sequence").withStyle(ChatFormatting.GRAY));
         } else if (candidateCount == 1) {
             int currentIndex = candidates.iterator().next();
             message = prefix.copy()
-                    .append(Text.literal("synchronized at drop ").formatted(Formatting.GRAY))
-                    .append(Text.literal("#" + (currentIndex + 1)).formatted(Formatting.WHITE));
+                    .append(Component.literal("synchronized at drop ").withStyle(ChatFormatting.GRAY))
+                    .append(Component.literal("#" + (currentIndex + 1)).withStyle(ChatFormatting.WHITE));
         } else {
             message = prefix.copy()
-                    .append(Text.literal("multiple candidates remain: ").formatted(Formatting.GRAY))
-                    .append(Text.literal(String.valueOf(candidateCount)).formatted(Formatting.WHITE));
+                    .append(Component.literal("multiple candidates remain: ").withStyle(ChatFormatting.GRAY))
+                    .append(Component.literal(String.valueOf(candidateCount)).withStyle(ChatFormatting.WHITE));
         }
 
         message(message);
     }
 
-    private static void message(Text text) {
-        MinecraftClient client = MinecraftClient.getInstance();
+    private static void message(Component text) {
+        Minecraft client = Minecraft.getInstance();
         if (client.player != null) {
-            client.player.sendMessage(text, false);
+            client.player.displayClientMessage(text, false);
         }
     }
 
@@ -269,7 +269,7 @@ public final class VaultDropObserver {
         return watched;
     }
 
-    private record UnresolvedSpawn(RegistryKey<World> world, ItemEntity entity, Vec3d position, long tick) {
+    private record UnresolvedSpawn(ResourceKey<Level> world, ItemEntity entity, Vec3 position, long tick) {
     }
 
     private static final class Watch {

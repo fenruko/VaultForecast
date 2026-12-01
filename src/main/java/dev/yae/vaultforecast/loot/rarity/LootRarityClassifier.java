@@ -1,16 +1,16 @@
 package dev.yae.vaultforecast.loot.rarity;
 
 import dev.yae.vaultforecast.loot.model.LootEntry;
-import net.minecraft.component.ComponentMap;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.ItemEnchantmentsComponent;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.Holder;
 
 import java.util.Set;
 
@@ -36,10 +36,10 @@ public final class LootRarityClassifier {
             Items.HONEY_BOTTLE
     );
 
-    private static final RegistryKey<Enchantment> VALUABLE_ENCHANTMENT = Enchantments.WIND_BURST;
+    private static final ResourceKey<Enchantment> VALUABLE_ENCHANTMENT = Enchantments.WIND_BURST;
 
     public LootRarity classify(LootEntry entry) {
-        ComponentMap components = entry.components();
+        DataComponentMap components = entry.components();
 
         if (VALUABLE_ITEMS.contains(entry.item()) || hasValuableEnchantment(components)) {
             return LootRarity.VALUABLE;
@@ -52,28 +52,28 @@ public final class LootRarityClassifier {
         return LootRarity.COMMON;
     }
 
-    private static boolean hasValuableEnchantment(ComponentMap components) {
-        return contains(components.get(DataComponentTypes.STORED_ENCHANTMENTS), VALUABLE_ENCHANTMENT)
-                || contains(components.get(DataComponentTypes.ENCHANTMENTS), VALUABLE_ENCHANTMENT);
+    private static boolean hasValuableEnchantment(DataComponentMap components) {
+        return contains(components.get(DataComponents.STORED_ENCHANTMENTS), VALUABLE_ENCHANTMENT)
+                || contains(components.get(DataComponents.ENCHANTMENTS), VALUABLE_ENCHANTMENT);
     }
 
-    private static boolean isEnchanted(ComponentMap components) {
-        return isPresent(components.get(DataComponentTypes.STORED_ENCHANTMENTS))
-                || isPresent(components.get(DataComponentTypes.ENCHANTMENTS));
+    private static boolean isEnchanted(DataComponentMap components) {
+        return isPresent(components.get(DataComponents.STORED_ENCHANTMENTS))
+                || isPresent(components.get(DataComponents.ENCHANTMENTS));
     }
 
-    private static boolean hasPotion(ComponentMap components) {
-        PotionContentsComponent potion = components.get(DataComponentTypes.POTION_CONTENTS);
+    private static boolean hasPotion(DataComponentMap components) {
+        PotionContents potion = components.get(DataComponents.POTION_CONTENTS);
         return potion != null && potion.potion().isPresent();
     }
 
-    private static boolean contains(ItemEnchantmentsComponent enchantments, RegistryKey<Enchantment> wanted) {
+    private static boolean contains(ItemEnchantments enchantments, ResourceKey<Enchantment> wanted) {
         if (enchantments == null) {
             return false;
         }
 
-        for (RegistryEntry<Enchantment> enchantment : enchantments.getEnchantments()) {
-            if (enchantment.matchesKey(wanted)) {
+        for (Holder<Enchantment> enchantment : enchantments.getEnchantments()) {
+            if (enchantment.is(wanted)) {
                 return true;
             }
         }
@@ -81,7 +81,7 @@ public final class LootRarityClassifier {
         return false;
     }
 
-    private static boolean isPresent(ItemEnchantmentsComponent enchantments) {
+    private static boolean isPresent(ItemEnchantments enchantments) {
         return enchantments != null && !enchantments.isEmpty();
     }
 }

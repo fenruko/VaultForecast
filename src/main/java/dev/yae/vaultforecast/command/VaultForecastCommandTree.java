@@ -37,7 +37,7 @@ public final class VaultForecastCommandTree {
         int run(CommandContext<S> context, VaultType type) throws CommandSyntaxException;
     }
 
-    public record Handlers<S>(
+    public record InteractionHandlers<S>(
             Command<S> seed,
             Command<S> load,
             Command<S> count,
@@ -51,7 +51,7 @@ public final class VaultForecastCommandTree {
     ) {
     }
 
-    public static <S> LiteralArgumentBuilder<S> build(Handlers<S> handlers) {
+    public static <S> LiteralArgumentBuilder<S> build(InteractionHandlers<S> handlers) {
         LiteralArgumentBuilder<S> get = LiteralArgumentBuilder.<S>literal("get")
                 .executes(context -> handlers.get().run(context, LEGACY_GET_TYPE, DEFAULT_GET_COUNT))
                 .then(VaultForecastCommandTree.<S>countArgument().executes(context ->

@@ -1,7 +1,7 @@
 package dev.yae.vaultforecast.loot.table;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,14 +27,14 @@ public final class VaultLootTable {
     }
 
     private static void splitOversized(ItemStack stack, Consumer<ItemStack> output) {
-        if (stack.getCount() < stack.getMaxCount()) {
+        if (stack.getCount() < stack.getMaxStackSize()) {
             output.accept(stack);
             return;
         }
 
         int remaining = stack.getCount();
         while (remaining > 0) {
-            ItemStack part = stack.copyWithCount(Math.min(stack.getMaxCount(), remaining));
+            ItemStack part = stack.copyWithCount(Math.min(stack.getMaxStackSize(), remaining));
             remaining -= part.getCount();
             output.accept(part);
         }
