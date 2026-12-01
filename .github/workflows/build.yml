@@ -35,6 +35,24 @@ jobs:
           PY
           fi
           exit "$result"
+      - name: Report regression test results
+        if: always()
+        run: |
+          python3 - <<'PYTEST'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for path in Path('build/test-results/test').glob('TEST-*.xml'):
+              suite = ET.parse(path).getroot()
+              print(f"::notice title=JUnit {suite.get('name')}::{suite.get('tests')} tests, {suite.get('failures')} failures, {suite.get('errors')} errors")
+          PYTEST
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            build/reports/tests/test/
+            build/test-results/test/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: vaultforecast-26.3

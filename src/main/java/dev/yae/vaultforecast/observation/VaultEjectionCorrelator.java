@@ -21,7 +21,9 @@ public final class VaultEjectionCorrelator {
     private static final double MATCH_RADIUS_SQUARED = MATCH_RADIUS * MATCH_RADIUS;
 
     static final long MATCH_WINDOW_TICKS = 20;
-    static final long EXPIRY_TICKS = 40;
+    // A matching entity can arrive at the edge of the ordering window and then
+    // need a separate metadata packet. Keep the event until that resolution budget expires.
+    static final long EXPIRY_TICKS = MATCH_WINDOW_TICKS + VaultItemTracker.STACK_RESOLVE_TIMEOUT_TICKS;
 
     private static final int MAX_PENDING = 256;
 
