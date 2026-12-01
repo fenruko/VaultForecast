@@ -2,6 +2,8 @@ package dev.yae.vaultforecast.observation;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.Items;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -26,12 +28,13 @@ class VaultEjectionCorrelatorTest {
     @Test
     void matchesAnEntityAfterItsEjectionEvent() {
         var correlator = new VaultEjectionCorrelator();
-        var stack = ItemStack.EMPTY;
+        var stack = new ItemStack(Holder.direct(Items.DIAMOND), 2);
         assertTrue(correlator.onEjection(Level.OVERWORLD, VAULT, 10).isEmpty());
         var match = correlator.onItemEntity(Level.OVERWORLD, 1,
                 VaultEjectionCorrelator.spawnPosition(VAULT), stack, 11).orElseThrow();
         assertEquals(VAULT, match.vault());
         assertSame(stack, match.stack());
+        assertEquals(2, match.stack().getCount());
         assertFalse(correlator.hasPendingEvents(VAULT));
         assertTrue(correlator.expire(100).isEmpty());
     }

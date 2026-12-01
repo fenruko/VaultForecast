@@ -36,15 +36,13 @@ public final class VaultDropObserver {
 
     private static final VaultDropObserver INSTANCE = new VaultDropObserver();
 
-    private static final long STACK_RESOLVE_TIMEOUT_TICKS = 10;
-
     private static final long FINALIZE_GRACE_TICKS = 10;
 
     private static final double SPAWN_INTEREST_RADIUS = 2.0;
 
     private final Map<BlockPos, Watch> watching = new HashMap<>();
     private final VaultEjectionCorrelator correlator = new VaultEjectionCorrelator();
-    private final List<UnresolvedSpawn> unresolvedSpawns = new ArrayList<>();
+    private final VaultItemTracker itemTracker = new VaultItemTracker();
 
     private long tick;
 
@@ -66,7 +64,7 @@ public final class VaultDropObserver {
             return;
         }
 
-        watching.computeIfAbsent(pos.immutable(), ignored -> new Watch(type));
+        watching.computeIfAbsent(pos.immutable(), ignored -> new Watch(world.dimension(), type));
         LOGGER.debug("Watching the {} vault at {}", type.id(), pos);
     }
 
@@ -87,7 +85,7 @@ public final class VaultDropObserver {
             return Component.literal("No trial vault found at ").withStyle(ChatFormatting.GRAY).append(positionComponent);
         }
 
-        Watch previousWatch = watching.putIfAbsent(immutablePos, new Watch(type));
+        Watch previousWatch = watching.putIfAbsent(immutablePos, new Watch(world.dimension(), type));
 
         String verb = previousWatch != null ? "Already watching " : "Now watching ";
         return Component.literal(verb + type.displayName() + " vault at ")
@@ -97,7 +95,7 @@ public final class VaultDropObserver {
 
     public void onVaultTick(Level world, BlockPos pos, BlockState state) {
         Watch watch = watching.get(pos);
-        if (watch == null || getVaultType(state).filter(watch.type()::equals).isEmpty()) {
+        if (watch == null || !watch.world().equals(world.dimension()) || getVaultType(state).filter(watch.type()::equals).isEmpty()) {
             return;
         }
 
@@ -116,28 +114,48 @@ public final class VaultDropObserver {
             return;
         }
 
+        Watch watch = watching.get(pos);
+        if (!watch.world().equals(world.dimension())) {
+            return;
+        }
+        watch.ejections++;
         correlator.onEjection(world.dimension(), pos, tick).ifPresent(this::record);
     }
 
     public void onItemEntitySpawned(Level world, ItemEntity entity) {
         Vec3 spawnPosition = entity.position();
-        if (!isNearWatchedVault(spawnPosition)) {
+        if (!isNearWatchedVault(world.dimension(), spawnPosition)) {
             return;
         }
 
-        unresolvedSpawns.add(new UnresolvedSpawn(world.dimension(), entity, spawnPosition, tick));
+        itemTracker.onSpawn(new VaultItemTracker.Spawn(world.dimension(), entity.getId(),
+                spawnPosition, tick, entity::getItem)).ifPresent(this::onCapturedItem);
     }
 
-    private boolean isNearWatchedVault(Vec3 position) {
-        return watching.keySet().stream().anyMatch(vault ->
-                VaultEjectionCorrelator.spawnPosition(vault).distanceToSqr(position)
+    /** Called immediately after the network handler applies entity metadata. */
+    public void onItemEntityData(Level world, ItemEntity entity) {
+        itemTracker.onItemData(world.dimension(), entity.getId()).ifPresent(this::onCapturedItem);
+    }
+
+    private void onCapturedItem(VaultItemTracker.Captured captured) {
+        // Match against the arrival of the entity, not the later arrival of its metadata.
+        correlator.onItemEntity(captured.world(), captured.entityId(), captured.position(),
+                captured.stack(), captured.spawnTick()).ifPresent(this::record);
+    }
+
+    private boolean isNearWatchedVault(ResourceKey<Level> world, Vec3 position) {
+        return watching.entrySet().stream().filter(entry -> entry.getValue().world().equals(world))
+                .anyMatch(entry ->
+                VaultEjectionCorrelator.spawnPosition(entry.getKey()).distanceToSqr(position)
                         <= SPAWN_INTEREST_RADIUS * SPAWN_INTEREST_RADIUS);
     }
 
     public void onClientTick() {
         tick++;
 
-        resolveSpawnedStacks();
+        itemTracker.tick(tick, this::onCapturedItem, spawn -> LOGGER.warn(
+                "No item data arrived for entity {} near a watched vault within {} ticks",
+                spawn.entityId(), VaultItemTracker.STACK_RESOLVE_TIMEOUT_TICKS));
 
         for (BlockPos abandoned : correlator.expire(tick)) {
             Watch watch = watching.get(abandoned);
@@ -150,28 +168,6 @@ public final class VaultDropObserver {
         }
 
         finalizeFinishedOpenings();
-    }
-
-    private void resolveSpawnedStacks() {
-        Iterator<UnresolvedSpawn> spawns = unresolvedSpawns.iterator();
-
-        while (spawns.hasNext()) {
-            UnresolvedSpawn spawn = spawns.next();
-            ItemStack stack = spawn.entity().getItem();
-
-            if (!stack.isEmpty()) {
-                spawns.remove();
-                correlator.onItemEntity(
-                                spawn.world(),
-                                spawn.entity().getId(),
-                                spawn.position(),
-                                stack.copy(),
-                                tick)
-                        .ifPresent(this::record);
-            } else if (tick - spawn.tick() > STACK_RESOLVE_TIMEOUT_TICKS) {
-                spawns.remove();
-            }
-        }
     }
 
     private void record(VaultEjectionCorrelator.Match match) {
@@ -196,7 +192,7 @@ public final class VaultDropObserver {
                 continue;
             }
 
-            if (correlator.hasPendingEvents(pos)) {
+            if (correlator.hasPendingEvents(pos) || itemTracker.hasPendingNear(watch.world(), pos)) {
                 continue;
             }
 
@@ -210,10 +206,10 @@ public final class VaultDropObserver {
 
     private void complete(BlockPos pos, Watch watch) {
         if (watch.isIncomplete() || watch.collected().isEmpty()) {
-            LOGGER.warn("Discarding the {} vault observation at {}: {} stack(s) collected, marked incomplete={}",
-                    watch.type().id(), pos, watch.collected().size(), watch.isIncomplete());
+            LOGGER.warn("Discarding the {} vault observation at {}: {} stack(s) collected for {} ejection event(s), marked incomplete={}",
+                    watch.type().id(), pos, watch.collected().size(), watch.ejections, watch.isIncomplete());
             message(Component.literal("Missed part of the vault drop at " + pos.toShortString()
-                    + " - the observation was discarded").withStyle(ChatFormatting.GRAY));
+                    + " - observation discarded. Stand a few blocks back to avoid immediate pickup, then watch a new vault.").withStyle(ChatFormatting.GRAY));
             return;
         }
 
@@ -264,16 +260,15 @@ public final class VaultDropObserver {
 
         watching.clear();
         correlator.clear();
-        unresolvedSpawns.clear();
+        itemTracker.clear();
 
         return watched;
     }
 
-    private record UnresolvedSpawn(ResourceKey<Level> world, ItemEntity entity, Vec3 position, long tick) {
-    }
-
     private static final class Watch {
+        private final ResourceKey<Level> world;
         private final VaultType type;
+        private int ejections;
         private final List<ItemStack> stacks = new ArrayList<>();
 
         private boolean opening;
@@ -281,8 +276,13 @@ public final class VaultDropObserver {
         private boolean incomplete;
         private long finishedAt;
 
-        Watch(VaultType type) {
+        Watch(ResourceKey<Level> world, VaultType type) {
+            this.world = world;
             this.type = type;
+        }
+
+        ResourceKey<Level> world() {
+            return world;
         }
 
         VaultType type() {

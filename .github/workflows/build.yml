@@ -35,32 +35,24 @@ jobs:
           PY
           fi
           exit "$result"
-      - name: Inspect vanilla vault ejection behavior
+      - name: Report regression test results
         if: always()
         run: |
-          python3 - <<'PY'
+          python3 - <<'PYTEST'
           from pathlib import Path
-          import re, subprocess, zipfile
-          targets = {'VaultState', 'VaultState$1', 'VaultState$2', 'VaultState$3', 'VaultState$4'}
-          seen = set()
-          for jar in Path.home().joinpath('.gradle/caches').rglob('*.jar'):
-              try:
-                  with zipfile.ZipFile(jar) as z:
-                      classes = [n for n in z.namelist() if n.startswith('net/minecraft/') and n.endswith('.class') and n.rsplit('/', 1)[-1][:-6] in targets]
-                  for cls in classes:
-                      if cls in seen:
-                          continue
-                      seen.add(cls)
-                      text = subprocess.run(['javap', '-p', '-c', '-classpath', str(jar), cls[:-6].replace('/', '.')], capture_output=True, text=True, check=True).stdout
-                      methods = re.split(r'\n(?=  (?:public|private|protected))', text)
-                      signatures = '\n'.join(m.split('\n', 1)[0] for m in methods if '(' in m.split('\n', 1)[0])
-                      text = signatures + '\n' + '\n'.join(m for m in methods if any(key in m.split('\n', 1)[0] for key in ('eject', 'Eject', 'tickAndGetNext(')))
-                      for start in range(0, len(text), 3000):
-                          chunk = text[start:start + 3000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
-                          print(f'::notice title=Vanilla API {cls} part {start // 3000}::' + chunk)
-              except zipfile.BadZipFile:
-                  pass
-          PY
+          import xml.etree.ElementTree as ET
+          for path in Path('build/test-results/test').glob('TEST-*.xml'):
+              suite = ET.parse(path).getroot()
+              print(f"::notice title=JUnit {suite.get('name')}::{suite.get('tests')} tests, {suite.get('failures')} failures, {suite.get('errors')} errors")
+          PYTEST
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            build/reports/tests/test/
+            build/test-results/test/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: vaultforecast-26.3
