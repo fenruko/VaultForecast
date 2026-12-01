@@ -35,7 +35,7 @@ public record LootDrop(List<LootEntry> items) {
             if (stack.isEmpty()) {
                 continue;
             }
-            StackKey key = new StackKey(stack.getItem(), stack.getComponents());
+            StackKey key = new StackKey(stack.getItem(), DataComponentMap.builder().addAll(stack.getComponents()).build());
             totals.merge(key, stack.getCount(), Integer::sum);
         }
 
