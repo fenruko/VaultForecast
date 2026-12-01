@@ -41,7 +41,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re, subprocess, zipfile
-          targets = {'VaultBlockEntity$Server', 'ItemEntity'}
+          targets = {'VaultState', 'VaultState$1', 'VaultState$2', 'VaultState$3', 'VaultState$4', 'ItemStack', 'Items'}
           seen = set()
           for jar in Path.home().joinpath('.gradle/caches').rglob('*.jar'):
               try:
@@ -53,8 +53,8 @@ jobs:
                       seen.add(cls)
                       text = subprocess.run(['javap', '-p', '-c', '-classpath', str(jar), cls[:-6].replace('/', '.')], capture_output=True, text=True, check=True).stdout
                       methods = re.split(r'\n(?=  (?:public|private|protected))', text)
-                      signatures = '\n'.join(m.split('\n', 1)[0] for m in methods)
-                      text = signatures + '\n' + '\n'.join(m for m in methods if any(key in m.split('\n', 1)[0] for key in ('ejectResultItem(', 'onSyncedDataUpdated(')))
+                      signatures = '\n'.join(m.split('\n', 1)[0] for m in methods if '(' in m.split('\n', 1)[0])
+                      text = signatures + '\n' + '\n'.join(m for m in methods if any(key in m.split('\n', 1)[0] for key in ('eject', 'Eject', 'tickAndGetNext(')))
                       for start in range(0, len(text), 3000):
                           chunk = text[start:start + 3000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
                           print(f'::notice title=Vanilla API {cls} part {start // 3000}::' + chunk)
