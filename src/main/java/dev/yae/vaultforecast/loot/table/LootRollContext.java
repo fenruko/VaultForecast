@@ -1,12 +1,12 @@
 package dev.yae.vaultforecast.loot.table;
 
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.util.RandomSource;
 
-public record LootRollContext(Random random, RegistryWrapper.WrapperLookup registries) {
-    public RegistryWrapper.Impl<Enchantment> enchantments() {
-        return registries.getOrThrow(RegistryKeys.ENCHANTMENT);
+public record LootRollContext(RandomSource random, HolderLookup.Provider registries) {
+    public HolderLookup.RegistryLookup<Enchantment> enchantments() {
+        return registries.lookup(Registries.ENCHANTMENT).orElseThrow();
     }
 }

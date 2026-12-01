@@ -2,10 +2,10 @@ package dev.yae.vaultforecast.loot.table;
 
 import dev.yae.vaultforecast.loot.table.VaultLootTable.Entry;
 import dev.yae.vaultforecast.loot.table.VaultLootTable.Pool;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.item.Items;
-import net.minecraft.potion.Potions;
-import net.minecraft.registry.tag.EnchantmentTags;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.tags.EnchantmentTags;
 
 import java.util.List;
 

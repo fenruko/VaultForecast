@@ -2,12 +2,13 @@ package dev.yae.vaultforecast.loot;
 
 import dev.yae.vaultforecast.loot.model.LootDrop;
 import dev.yae.vaultforecast.loot.model.LootEntry;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.ItemEnchantmentsComponent;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.enchantment.Enchantment;
 
 import java.util.Arrays;
 import java.util.List;
@@ -91,13 +92,13 @@ public enum FindableItem {
             return false;
         }
 
-        ItemEnchantmentsComponent enchantments = entry.components().get(DataComponentTypes.STORED_ENCHANTMENTS);
+        ItemEnchantments enchantments = entry.components().get(DataComponents.STORED_ENCHANTMENTS);
         if (enchantments == null) {
             return false;
         }
 
-        for (RegistryEntry<net.minecraft.enchantment.Enchantment> enchantment : enchantments.getEnchantments()) {
-            if (enchantment.matchesKey(Enchantments.WIND_BURST)) {
+        for (Holder<Enchantment> enchantment : enchantments.keySet()) {
+            if (enchantment.is(Enchantments.WIND_BURST)) {
                 return true;
             }
         }

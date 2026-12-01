@@ -6,16 +6,16 @@ import dev.yae.vaultforecast.generation.VaultGenerationResult;
 import dev.yae.vaultforecast.generation.VaultSequenceGenerator;
 import dev.yae.vaultforecast.loot.VaultType;
 import dev.yae.vaultforecast.loot.model.LootDrop;
-import net.minecraft.registry.RegistryWrapper;
+import net.minecraft.core.HolderLookup;
 
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
 public final class FastVaultSequenceGenerator implements VaultSequenceGenerator {
-    private final RegistryWrapper.WrapperLookup registries;
+    private final HolderLookup.Provider registries;
 
-    public FastVaultSequenceGenerator(RegistryWrapper.WrapperLookup registries) {
+    public FastVaultSequenceGenerator(HolderLookup.Provider registries) {
         this.registries = registries;
     }
 

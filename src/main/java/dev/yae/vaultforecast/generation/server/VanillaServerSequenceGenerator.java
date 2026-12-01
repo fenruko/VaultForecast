@@ -7,8 +7,8 @@ import dev.yae.vaultforecast.generation.VaultGenerationResult;
 import dev.yae.vaultforecast.generation.VaultSequenceGenerator;
 import dev.yae.vaultforecast.loot.VaultType;
 import dev.yae.vaultforecast.loot.model.LootDrop;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.registry.RegistryWrapper;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.core.HolderLookup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,9 +31,9 @@ public final class VanillaServerSequenceGenerator implements VaultSequenceGenera
     private static final Duration BATCH_TIMEOUT = Duration.ofMinutes(2);
 
     private final Path generatorRoot;
-    private final RegistryWrapper.WrapperLookup registries;
+    private final HolderLookup.Provider registries;
 
-    public VanillaServerSequenceGenerator(Path generatorRoot, RegistryWrapper.WrapperLookup registries) {
+    public VanillaServerSequenceGenerator(Path generatorRoot, HolderLookup.Provider registries) {
         this.generatorRoot = generatorRoot;
         this.registries = registries;
     }
@@ -48,14 +48,14 @@ public final class VanillaServerSequenceGenerator implements VaultSequenceGenera
         ServerSequenceCache cache = new ServerSequenceCache(
                 generatorRoot.resolve("cache"), ServerInstallation.MINECRAFT_VERSION);
 
-        Optional<Map<VaultType, List<NbtList>>> cached = cache.load(seed, count);
+        Optional<Map<VaultType, List<ListTag>>> cached = cache.load(seed, count);
         if (cached.isPresent()) {
             progressListener.onStage("Reusing the cached vanilla server sequences.");
             return convert(request, cached.get(), converter);
         }
 
         ServerInstallation installation = ServerInstallation.prepare(generatorRoot, seed, progressListener);
-        Map<VaultType, List<NbtList>> raw = run(installation, count, converter, progressListener);
+        Map<VaultType, List<ListTag>> raw = run(installation, count, converter, progressListener);
 
         for (VaultType type : VaultType.values()) {
             int produced = raw.getOrDefault(type, List.of()).size();
@@ -70,7 +70,7 @@ public final class VanillaServerSequenceGenerator implements VaultSequenceGenera
         return convert(request, raw, converter);
     }
 
-    private Map<VaultType, List<NbtList>> run(
+    private Map<VaultType, List<ListTag>> run(
             ServerInstallation installation,
             int count,
             ChestItemsConverter converter,
@@ -85,7 +85,7 @@ public final class VanillaServerSequenceGenerator implements VaultSequenceGenera
 
                 prepareChest(server);
 
-                Map<VaultType, List<NbtList>> drops = new EnumMap<>(VaultType.class);
+                Map<VaultType, List<ListTag>> drops = new EnumMap<>(VaultType.class);
                 for (VaultType type : VaultType.values()) {
                     progressListener.onStage("Generating %d %s drops...".formatted(count, type.displayName()));
                     drops.put(type, collect(server, type, count, converter, progressListener));
@@ -100,14 +100,14 @@ public final class VanillaServerSequenceGenerator implements VaultSequenceGenera
         }
     }
 
-    private static List<NbtList> collect(
+    private static List<ListTag> collect(
             VanillaServerProcess server,
             VaultType type,
             int count,
             ChestItemsConverter converter,
             GenerationProgressListener progressListener
     ) throws VaultGenerationException {
-        List<NbtList> drops = new ArrayList<>(count);
+        List<ListTag> drops = new ArrayList<>(count);
 
         while (drops.size() < count) {
             int batch = Math.min(BATCH_SIZE, count - drops.size());
@@ -147,13 +147,13 @@ public final class VanillaServerSequenceGenerator implements VaultSequenceGenera
 
     private static VaultGenerationResult convert(
             VaultGenerationRequest request,
-            Map<VaultType, List<NbtList>> raw,
+            Map<VaultType, List<ListTag>> raw,
             ChestItemsConverter converter
     ) throws VaultGenerationException {
         Map<VaultType, List<LootDrop>> drops = new EnumMap<>(VaultType.class);
 
         for (VaultType type : VaultType.values()) {
-            List<NbtList> sequence = raw.getOrDefault(type, List.of());
+            List<ListTag> sequence = raw.getOrDefault(type, List.of());
             List<LootDrop> converted = new ArrayList<>(sequence.size());
 
             for (int index = 0; index < sequence.size(); index++) {

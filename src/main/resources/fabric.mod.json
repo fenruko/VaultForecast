@@ -4,15 +4,14 @@
   "version": "${version}",
   "name": "VaultForecast",
   "description": "Forecasts trial chamber vault drops from the world seed",
-  "authors": ["Selestia"],
+  "authors": [
+    "Selestia"
+  ],
   "contact": {},
   "license": "GPL-3.0",
   "icon": "assets/vaultforecast/icon.png",
   "environment": "client",
   "entrypoints": {
-    "fabric-datagen": [
-      "dev.yae.vaultforecast.client.VaultForecastDataGenerator"
-    ],
     "client": [
       "dev.yae.vaultforecast.client.VaultForecastClient"
     ],
@@ -26,6 +25,7 @@
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric-api": "*",
-    "minecraft": "${minecraft_version}"
+    "minecraft": "~26.3",
+    "java": ">=25"
   }
 }

@@ -18,13 +18,13 @@ import dev.yae.vaultforecast.prediction.LootFinder;
 import dev.yae.vaultforecast.session.VaultSession;
 import dev.yae.vaultforecast.session.VaultSessionManager;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.core.BlockPos;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -56,8 +56,8 @@ public final class VaultForecastCommand {
 
         VaultForecastConfig.getInstance().setMaxGap(gap);
 
-        source.sendFeedback(Text.literal("Max gap set to ").formatted(Formatting.GRAY)
-                .append(Text.literal(String.valueOf(gap)).formatted(Formatting.WHITE)));
+        source.sendFeedback(Component.literal("Max gap set to ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(String.valueOf(gap)).withStyle(ChatFormatting.WHITE)));
 
         return Command.SINGLE_SUCCESS;
     }
@@ -67,10 +67,10 @@ public final class VaultForecastCommand {
         int forgotten = VaultDropObserver.getInstance().forget();
 
         source.sendFeedback(forgotten == 0
-                ? Text.literal("No vaults were being watched").formatted(Formatting.GRAY)
-                : Text.literal("Stopped watching ").formatted(Formatting.GRAY)
-                .append(Text.literal(String.valueOf(forgotten)).formatted(Formatting.WHITE))
-                .append(Text.literal(forgotten == 1 ? " vault" : " vaults").formatted(Formatting.GRAY)));
+                ? Component.literal("No vaults were being watched").withStyle(ChatFormatting.GRAY)
+                : Component.literal("Stopped watching ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(String.valueOf(forgotten)).withStyle(ChatFormatting.WHITE))
+                .append(Component.literal(forgotten == 1 ? " vault" : " vaults").withStyle(ChatFormatting.GRAY)));
 
         return Command.SINGLE_SUCCESS;
     }
@@ -102,8 +102,8 @@ public final class VaultForecastCommand {
         }
 
         if (future.size() < count) {
-            source.sendFeedback(Text.literal("The loaded sequence ends here - %d of %d requested drops were available."
-                    .formatted(future.size(), count)).formatted(Formatting.DARK_GRAY));
+            source.sendFeedback(Component.literal("The loaded sequence ends here - %d of %d requested drops were available."
+                    .formatted(future.size(), count)).withStyle(ChatFormatting.DARK_GRAY));
         }
 
         return Command.SINGLE_SUCCESS;
@@ -120,7 +120,7 @@ public final class VaultForecastCommand {
         try {
             target = VaultForecastCommandTree.readFindTarget(context, type);
         } catch (IllegalArgumentException exception) {
-            source.sendFeedback(Text.literal(exception.getMessage()).formatted(Formatting.GRAY));
+            source.sendFeedback(Component.literal(exception.getMessage()).withStyle(ChatFormatting.GRAY));
             return 0;
         }
 
@@ -134,10 +134,10 @@ public final class VaultForecastCommand {
         OptionalInt hit = target.firstMatch(drops, currentIndex + 1);
 
         if (hit.isEmpty()) {
-            source.sendFeedback(Text.literal("No ").formatted(Formatting.GRAY)
-                    .append(Text.literal(target.id()).formatted(Formatting.WHITE))
-                    .append(Text.literal(" in the rest of the loaded %s sequence - try /vaultp load for a longer one"
-                            .formatted(type.displayName())).formatted(Formatting.GRAY)));
+            source.sendFeedback(Component.literal("No ").withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal(target.id()).withStyle(ChatFormatting.WHITE))
+                    .append(Component.literal(" in the rest of the loaded %s sequence - try /vaultp load for a longer one"
+                            .formatted(type.displayName())).withStyle(ChatFormatting.GRAY)));
             return 0;
         }
 
@@ -149,36 +149,36 @@ public final class VaultForecastCommand {
         return Command.SINGLE_SUCCESS;
     }
 
-    private static Text header(VaultType type) {
+    private static Component header(VaultType type) {
         String name = type.displayName();
-        return Text.literal(Character.toUpperCase(name.charAt(0)) + name.substring(1) + " vault forecast")
-                .formatted(Formatting.GRAY);
+        return Component.literal(Character.toUpperCase(name.charAt(0)) + name.substring(1) + " vault forecast")
+                .withStyle(ChatFormatting.GRAY);
     }
 
     private static OptionalInt syncedIndex(FabricClientCommandSource source, VaultType type) {
         if (!session().isLoaded()) {
-            source.sendFeedback(Text.literal("No vault sequence is currently loaded").formatted(Formatting.GRAY));
+            source.sendFeedback(Component.literal("No vault sequence is currently loaded").withStyle(ChatFormatting.GRAY));
             return OptionalInt.empty();
         }
 
         LootFinder finder = session().finder(type).orElse(null);
         if (finder == null) {
-            source.sendFeedback(Text.literal("No %s vault sequence is currently loaded".formatted(type.displayName()))
-                    .formatted(Formatting.GRAY));
+            source.sendFeedback(Component.literal("No %s vault sequence is currently loaded".formatted(type.displayName()))
+                    .withStyle(ChatFormatting.GRAY));
             return OptionalInt.empty();
         }
 
         Set<Integer> candidates = finder.getCandidates();
         if (candidates.isEmpty()) {
-            source.sendFeedback(Text.literal("The %s vault sequence is not synchronized".formatted(type.displayName()))
-                    .formatted(Formatting.GRAY));
+            source.sendFeedback(Component.literal("The %s vault sequence is not synchronized".formatted(type.displayName()))
+                    .withStyle(ChatFormatting.GRAY));
             return OptionalInt.empty();
         }
 
         if (candidates.size() > 1) {
-            source.sendFeedback(Text.literal("Cannot predict exact drops while multiple candidates remain: ")
-                    .formatted(Formatting.GRAY)
-                    .append(Text.literal(String.valueOf(candidates.size())).formatted(Formatting.WHITE)));
+            source.sendFeedback(Component.literal("Cannot predict exact drops while multiple candidates remain: ")
+                    .withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal(String.valueOf(candidates.size())).withStyle(ChatFormatting.WHITE)));
             return OptionalInt.empty();
         }
 
@@ -189,18 +189,18 @@ public final class VaultForecastCommand {
         FabricClientCommandSource source = context.getSource();
 
         if (!session().isLoaded()) {
-            source.sendFeedback(Text.literal("No vault sequence is currently loaded").formatted(Formatting.GRAY));
+            source.sendFeedback(Component.literal("No vault sequence is currently loaded").withStyle(ChatFormatting.GRAY));
             return 0;
         }
 
         for (VaultType type : VaultType.values()) {
-            MutableText line = Text.literal("Loaded %s drops: ".formatted(type.displayName()))
-                    .formatted(Formatting.GRAY)
-                    .append(Text.literal(String.valueOf(session().drops(type).size())).formatted(Formatting.WHITE));
+            MutableComponent line = Component.literal("Loaded %s drops: ".formatted(type.displayName()))
+                    .withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal(String.valueOf(session().drops(type).size())).withStyle(ChatFormatting.WHITE));
 
             int candidates = session().finder(type).map(finder -> finder.getCandidates().size()).orElse(0);
-            line.append(Text.literal("  candidates: ").formatted(Formatting.GRAY))
-                    .append(Text.literal(String.valueOf(candidates)).formatted(Formatting.WHITE));
+            line.append(Component.literal("  candidates: ").withStyle(ChatFormatting.GRAY))
+                    .append(Component.literal(String.valueOf(candidates)).withStyle(ChatFormatting.WHITE));
 
             source.sendFeedback(line);
         }
@@ -215,7 +215,7 @@ public final class VaultForecastCommand {
 
         VaultSessionManager.getInstance().save();
         context.getSource().sendFeedback(
-                Text.literal("Cleared synchronization for both vault types").formatted(Formatting.GRAY));
+                Component.literal("Cleared synchronization for both vault types").withStyle(ChatFormatting.GRAY));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -224,28 +224,28 @@ public final class VaultForecastCommand {
 
         VaultSessionManager.getInstance().save();
         context.getSource().sendFeedback(
-                Text.literal("Cleared %s vault synchronization".formatted(type.displayName()))
-                        .formatted(Formatting.GRAY));
+                Component.literal("Cleared %s vault synchronization".formatted(type.displayName()))
+                        .withStyle(ChatFormatting.GRAY));
         return Command.SINGLE_SUCCESS;
     }
 
     private static int watch(CommandContext<FabricClientCommandSource> context) {
         FabricClientCommandSource source = context.getSource();
-        MinecraftClient client = source.getClient();
+        Minecraft client = source.getClient();
 
-        if (client.world == null) {
-            source.sendFeedback(Text.literal("No world is currently loaded").formatted(Formatting.GRAY));
+        if (client.level == null) {
+            source.sendFeedback(Component.literal("No world is currently loaded").withStyle(ChatFormatting.GRAY));
             return 0;
         }
 
-        HitResult target = client.crosshairTarget;
+        HitResult target = client.hitResult;
         if (!(target instanceof BlockHitResult blockTarget)) {
-            source.sendFeedback(Text.literal("You are not looking at a block").formatted(Formatting.GRAY));
+            source.sendFeedback(Component.literal("You are not looking at a block").withStyle(ChatFormatting.GRAY));
             return 0;
         }
 
         BlockPos pos = blockTarget.getBlockPos();
-        source.sendFeedback(VaultDropObserver.getInstance().addWatching(client.world, pos));
+        source.sendFeedback(VaultDropObserver.getInstance().addWatching(client.level, pos));
 
         return Command.SINGLE_SUCCESS;
     }
@@ -257,7 +257,7 @@ public final class VaultForecastCommand {
         try {
             request = VaultForecastCommandTree.readRequest(context);
         } catch (IllegalArgumentException exception) {
-            source.sendFeedback(Text.literal(exception.getMessage()).formatted(Formatting.GRAY));
+            source.sendFeedback(Component.literal(exception.getMessage()).withStyle(ChatFormatting.GRAY));
             return 0;
         }
 
@@ -269,9 +269,9 @@ public final class VaultForecastCommand {
 
         VaultGenerationRequest current = session().request().orElse(null);
         if (current == null) {
-            source.sendFeedback(Text.literal(
+            source.sendFeedback(Component.literal(
                             "No seed is loaded for this session - run /vaultp seed <seed> <count> <method> first")
-                    .formatted(Formatting.GRAY));
+                    .withStyle(ChatFormatting.GRAY));
             return 0;
         }
 
@@ -279,7 +279,7 @@ public final class VaultForecastCommand {
         try {
             request = VaultForecastCommandTree.readRequest(context, current.seed());
         } catch (IllegalArgumentException exception) {
-            source.sendFeedback(Text.literal(exception.getMessage()).formatted(Formatting.GRAY));
+            source.sendFeedback(Component.literal(exception.getMessage()).withStyle(ChatFormatting.GRAY));
             return 0;
         }
 
@@ -296,9 +296,9 @@ public final class VaultForecastCommand {
             VaultGenerationRequest request,
             Map<VaultType, Set<Integer>> carriedCandidates
     ) {
-        MinecraftClient client = source.getClient();
+        Minecraft client = source.getClient();
         GeneratorContext generatorContext = new GeneratorContext(
-                source.getWorld().getRegistryManager(),
+                source.getLevel().registryAccess(),
                 VaultSessionManager.directory());
         VaultSequenceGenerator generator = request.method().createGenerator(generatorContext);
 
@@ -308,17 +308,17 @@ public final class VaultForecastCommand {
                 : 0;
     }
 
-    private record ChatSink(MinecraftClient client, Map<VaultType, Set<Integer>> carriedCandidates)
+    private record ChatSink(Minecraft client, Map<VaultType, Set<Integer>> carriedCandidates)
             implements VaultGenerationService.Sink {
         @Override
         public void message(VaultGenerationService.MessageKind kind, String text) {
-            Formatting colour = switch (kind) {
-                case INFO -> Formatting.GRAY;
-                case PROGRESS -> Formatting.DARK_GRAY;
-                case SUCCESS -> Formatting.WHITE;
-                case ERROR -> Formatting.RED;
+            ChatFormatting colour = switch (kind) {
+                case INFO -> ChatFormatting.GRAY;
+                case PROGRESS -> ChatFormatting.DARK_GRAY;
+                case SUCCESS -> ChatFormatting.WHITE;
+                case ERROR -> ChatFormatting.RED;
             };
-            send(Text.literal(text).formatted(colour));
+            send(Component.literal(text).withStyle(colour));
         }
 
         @Override
@@ -327,15 +327,15 @@ public final class VaultForecastCommand {
             restoreCandidates(result.countPerType());
             VaultSessionManager.getInstance().save();
 
-            send(Text.literal("Loaded ").formatted(Formatting.GRAY)
-                    .append(Text.literal(String.valueOf(result.countPerType())).formatted(Formatting.WHITE))
-                    .append(Text.literal(" normal drops and ").formatted(Formatting.GRAY))
-                    .append(Text.literal(String.valueOf(result.countPerType())).formatted(Formatting.WHITE))
-                    .append(Text.literal(" ominous drops.").formatted(Formatting.GRAY)));
-            send(Text.literal("Seed: ").formatted(Formatting.GRAY)
-                    .append(Text.literal(String.valueOf(result.seed())).formatted(Formatting.WHITE)));
-            send(Text.literal("Method: ").formatted(Formatting.GRAY)
-                    .append(Text.literal(result.method().displayName()).formatted(Formatting.WHITE)));
+            send(Component.literal("Loaded ").withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal(String.valueOf(result.countPerType())).withStyle(ChatFormatting.WHITE))
+                    .append(Component.literal(" normal drops and ").withStyle(ChatFormatting.GRAY))
+                    .append(Component.literal(String.valueOf(result.countPerType())).withStyle(ChatFormatting.WHITE))
+                    .append(Component.literal(" ominous drops.").withStyle(ChatFormatting.GRAY)));
+            send(Component.literal("Seed: ").withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal(String.valueOf(result.seed())).withStyle(ChatFormatting.WHITE)));
+            send(Component.literal("Method: ").withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal(result.method().displayName()).withStyle(ChatFormatting.WHITE)));
         }
 
         private void restoreCandidates(int sequenceSize) {
@@ -354,15 +354,15 @@ public final class VaultForecastCommand {
             }
 
             send(kept == 0
-                    ? Text.literal("The new sequences no longer cover where you were - sync was lost.")
-                    .formatted(Formatting.GRAY)
-                    : Text.literal("Kept %d candidate%s from the previous sequences."
-                    .formatted(kept, kept == 1 ? "" : "s")).formatted(Formatting.GRAY));
+                    ? Component.literal("The new sequences no longer cover where you were - sync was lost.")
+                    .withStyle(ChatFormatting.GRAY)
+                    : Component.literal("Kept %d candidate%s from the previous sequences."
+                    .formatted(kept, kept == 1 ? "" : "s")).withStyle(ChatFormatting.GRAY));
         }
 
-        private void send(Text text) {
+        private void send(Component text) {
             if (client.player != null) {
-                client.player.sendMessage(text, false);
+                client.gui.hud.getChat().addClientSystemMessage(text);
             }
         }
     }

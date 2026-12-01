@@ -1,18 +1,18 @@
 package dev.yae.vaultforecast.loot.table;
 
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.OminousBottleAmplifierComponent;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.potion.Potion;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.registry.tag.TagKey;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.OminousBottleAmplifier;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.Holder;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Util;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 import java.util.List;
 
@@ -27,13 +27,13 @@ public interface ItemModifier {
         };
     }
 
-    static ItemModifier setPotion(RegistryEntry<Potion> potion) {
+    static ItemModifier setPotion(Holder<Potion> potion) {
         return (stack, context) -> {
-            stack.apply(
-                    DataComponentTypes.POTION_CONTENTS,
-                    PotionContentsComponent.DEFAULT,
+            stack.update(
+                    DataComponents.POTION_CONTENTS,
+                    PotionContents.EMPTY,
                     potion,
-                    PotionContentsComponent::with
+                    PotionContents::withPotion
             );
             return stack;
         };
@@ -41,8 +41,8 @@ public interface ItemModifier {
 
     static ItemModifier setOminousBottleAmplifier(LootNumber amplifier) {
         return (stack, context) -> {
-            int value = MathHelper.clamp(amplifier.nextInt(context), 0, 4);
-            stack.set(DataComponentTypes.OMINOUS_BOTTLE_AMPLIFIER, new OminousBottleAmplifierComponent(value));
+            int value = Mth.clamp(amplifier.nextInt(context), 0, 4);
+            stack.set(DataComponents.OMINOUS_BOTTLE_AMPLIFIER, new OminousBottleAmplifier(value));
             return stack;
         };
     }
@@ -50,17 +50,17 @@ public interface ItemModifier {
     static ItemModifier setDamage(LootNumber damage) {
         return (stack, context) -> {
             float rolled = damage.nextFloat(context);
-            if (stack.isDamageable()) {
+            if (stack.isDamageableItem()) {
                 int maxDamage = stack.getMaxDamage();
-                float remaining = 1.0F - MathHelper.clamp(rolled, 0.0F, 1.0F);
-                stack.setDamage(MathHelper.floor(remaining * maxDamage));
+                float remaining = 1.0F - Mth.clamp(rolled, 0.0F, 1.0F);
+                stack.setDamageValue(Mth.floor(remaining * maxDamage));
             }
             return stack;
         };
     }
 
     static ItemModifier enchantWithLevels(LootNumber levels, TagKey<Enchantment> options) {
-        return (stack, context) -> EnchantmentHelper.enchant(
+        return (stack, context) -> EnchantmentHelper.enchantItem(
                 context.random(),
                 stack,
                 levels.nextInt(context),
@@ -68,30 +68,30 @@ public interface ItemModifier {
         );
     }
 
-    static ItemModifier enchantRandomly(List<RegistryKey<Enchantment>> options) {
+    static ItemModifier enchantRandomly(List<ResourceKey<Enchantment>> options) {
         return (stack, context) -> {
-            List<RegistryEntry.Reference<Enchantment>> candidates = options.stream()
+            List<Holder.Reference<Enchantment>> candidates = options.stream()
                     .map(key -> context.enchantments().getOrThrow(key))
                     .toList();
 
-            RegistryEntry<Enchantment> enchantment = Util.getRandom(candidates, context.random());
-            int level = MathHelper.nextInt(
+            Holder<Enchantment> enchantment = Util.getRandom(candidates, context.random());
+            int level = Mth.nextInt(
                     context.random(),
                     enchantment.value().getMinLevel(),
                     enchantment.value().getMaxLevel()
             );
 
-            ItemStack result = stack.isOf(Items.BOOK) ? new ItemStack(Items.ENCHANTED_BOOK) : stack;
-            result.addEnchantment(enchantment, level);
+            ItemStack result = stack.is(Items.BOOK) ? new ItemStack(Items.ENCHANTED_BOOK) : stack;
+            result.enchant(enchantment, level);
             return result;
         };
     }
 
-    static ItemModifier setEnchantment(RegistryKey<Enchantment> enchantment, int level) {
+    static ItemModifier setEnchantment(ResourceKey<Enchantment> enchantment, int level) {
         return (stack, context) -> {
-            ItemStack result = stack.isOf(Items.BOOK) ? new ItemStack(Items.ENCHANTED_BOOK) : stack;
-            RegistryEntry<Enchantment> entry = context.enchantments().getOrThrow(enchantment);
-            EnchantmentHelper.apply(result, builder -> builder.set(entry, MathHelper.clamp(level, 0, 255)));
+            ItemStack result = stack.is(Items.BOOK) ? new ItemStack(Items.ENCHANTED_BOOK) : stack;
+            Holder<Enchantment> entry = context.enchantments().getOrThrow(enchantment);
+            EnchantmentHelper.updateEnchantments(result, builder -> builder.set(entry, Mth.clamp(level, 0, 255)));
             return result;
         };
     }

@@ -1,6 +1,6 @@
 package dev.yae.vaultforecast.loot;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 
 import java.util.Arrays;
 import java.util.List;
@@ -16,7 +16,7 @@ public enum VaultType {
 
     VaultType(String id, String lootTablePath) {
         this.id = id;
-        this.lootTable = Identifier.ofVanilla(lootTablePath);
+        this.lootTable = Identifier.withDefaultNamespace(lootTablePath);
     }
 
     public String id() {

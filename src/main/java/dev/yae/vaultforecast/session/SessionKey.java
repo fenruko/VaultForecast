@@ -1,24 +1,24 @@
 package dev.yae.vaultforecast.session;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.util.WorldSavePath;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.util.Locale;
 import java.util.Optional;
 
 public final class SessionKey {
-    public static Optional<String> current(MinecraftClient client) {
-        IntegratedServer server = client.getServer();
+    public static Optional<String> current(Minecraft client) {
+        IntegratedServer server = client.getSingleplayerServer();
         if (server != null) {
-            String folder = server.getSavePath(WorldSavePath.ROOT).toAbsolutePath().normalize().getFileName().toString();
+            String folder = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString();
             return Optional.of("singleplayer/" + folder);
         }
 
-        ServerInfo entry = client.getCurrentServerEntry();
+        ServerData entry = client.getCurrentServer();
         if (entry != null) {
-            return Optional.of("multiplayer/" + entry.address.toLowerCase(Locale.ROOT));
+            return Optional.of("multiplayer/" + entry.ip.toLowerCase(Locale.ROOT));
         }
 
         return Optional.empty();

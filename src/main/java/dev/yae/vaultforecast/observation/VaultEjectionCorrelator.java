@@ -1,10 +1,10 @@
 package dev.yae.vaultforecast.observation;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -28,18 +28,18 @@ public final class VaultEjectionCorrelator {
     public record Match(BlockPos vault, ItemStack stack) {
     }
 
-    private record PendingEvent(RegistryKey<World> world, BlockPos vault, long tick) {
+    private record PendingEvent(ResourceKey<Level> world, BlockPos vault, long tick) {
     }
 
-    private record PendingEntity(RegistryKey<World> world, int entityId, Vec3d position, ItemStack stack, long tick) {
+    private record PendingEntity(ResourceKey<Level> world, int entityId, Vec3 position, ItemStack stack, long tick) {
     }
 
     private final List<PendingEvent> events = new ArrayList<>();
     private final List<PendingEntity> entities = new ArrayList<>();
     private final Map<Integer, Long> processedEntities = new LinkedHashMap<>();
 
-    public Optional<Match> onEjection(RegistryKey<World> world, BlockPos vault, long tick) {
-        BlockPos immutableVault = vault.toImmutable();
+    public Optional<Match> onEjection(ResourceKey<Level> world, BlockPos vault, long tick) {
+        BlockPos immutableVault = vault.immutable();
 
         Optional<PendingEntity> entity = entities.stream()
                 .filter(candidate -> candidate.world().equals(world))
@@ -60,9 +60,9 @@ public final class VaultEjectionCorrelator {
     }
 
     public Optional<Match> onItemEntity(
-            RegistryKey<World> world,
+            ResourceKey<Level> world,
             int entityId,
-            Vec3d position,
+            Vec3 position,
             ItemStack stack,
             long tick
     ) {
@@ -134,16 +134,16 @@ public final class VaultEjectionCorrelator {
         return Math.abs(first - second) <= MATCH_WINDOW_TICKS;
     }
 
-    private static boolean withinRadius(Vec3d position, BlockPos vault) {
+    private static boolean withinRadius(Vec3 position, BlockPos vault) {
         return distanceSquared(position, vault) <= MATCH_RADIUS_SQUARED;
     }
 
-    private static double distanceSquared(Vec3d position, BlockPos vault) {
-        return spawnPosition(vault).squaredDistanceTo(position);
+    private static double distanceSquared(Vec3 position, BlockPos vault) {
+        return spawnPosition(vault).distanceToSqr(position);
     }
 
-    public static Vec3d spawnPosition(BlockPos vault) {
-        return new Vec3d(vault.getX() + 0.5, vault.getY() + SPAWN_Y_OFFSET, vault.getZ() + 0.5);
+    public static Vec3 spawnPosition(BlockPos vault) {
+        return new Vec3(vault.getX() + 0.5, vault.getY() + SPAWN_Y_OFFSET, vault.getZ() + 0.5);
     }
 
     private static void trim(List<?> pending) {

@@ -1,12 +1,12 @@
 package dev.yae.vaultforecast.mixin.client;
 
 import dev.yae.vaultforecast.observation.VaultDropObserver;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.VaultBlockEntity;
-import net.minecraft.block.vault.VaultClientData;
-import net.minecraft.block.vault.VaultSharedData;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
+import net.minecraft.world.level.block.entity.vault.VaultClientData;
+import net.minecraft.world.level.block.entity.vault.VaultSharedData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class VaultBlockEntityClientMixin {
     @Inject(method = "tick", at = @At("HEAD"))
     private static void vaultforecast$observeVault(
-            World world,
+            Level world,
             BlockPos pos,
             BlockState state,
             VaultClientData clientData,

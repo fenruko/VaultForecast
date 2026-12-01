@@ -20,7 +20,7 @@ import java.util.stream.Stream;
 public record ServerInstallation(Path directory, Path jar, String levelName) {
     private static final Logger LOGGER = LoggerFactory.getLogger("vaultforecast");
 
-    public static final String MINECRAFT_VERSION = "1.21.11";
+    public static final String MINECRAFT_VERSION = "26.3";
 
     public static ServerInstallation prepare(Path generatorRoot, long seed, GenerationProgressListener listener)
             throws VaultGenerationException {

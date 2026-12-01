@@ -4,15 +4,16 @@ import dev.yae.vaultforecast.loot.model.LootDrop;
 import dev.yae.vaultforecast.loot.model.LootEntry;
 import dev.yae.vaultforecast.loot.rarity.LootRarity;
 import dev.yae.vaultforecast.loot.rarity.LootRarityClassifier;
-import net.minecraft.component.ComponentMap;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -34,8 +35,8 @@ public final class LootDropChatFormatter {
         this.classifier = classifier;
     }
 
-    public List<Text> format(LootDrop drop, int globalDropNumber, int openingsAway) {
-        List<Text> lines = new ArrayList<>();
+    public List<Component> format(LootDrop drop, int globalDropNumber, int openingsAway) {
+        List<Component> lines = new ArrayList<>();
         lines.add(separator());
         lines.add(header(globalDropNumber, openingsAway));
 
@@ -46,34 +47,34 @@ public final class LootDropChatFormatter {
         return List.copyOf(lines);
     }
 
-    public Text separator() {
-        return Text.literal(SEPARATOR).formatted(Formatting.DARK_GRAY);
+    public Component separator() {
+        return Component.literal(SEPARATOR).withStyle(ChatFormatting.DARK_GRAY);
     }
 
-    private static Text header(int globalDropNumber, int openingsAway) {
-        return Text.literal("#" + globalDropNumber)
-                .formatted(Formatting.WHITE)
-                .append(Text.literal("  (%d opening%s away)".formatted(openingsAway, openingsAway == 1 ? "" : "s"))
-                        .formatted(Formatting.GRAY));
+    private static Component header(int globalDropNumber, int openingsAway) {
+        return Component.literal("#" + globalDropNumber)
+                .withStyle(ChatFormatting.WHITE)
+                .append(Component.literal("  (%d opening%s away)".formatted(openingsAway, openingsAway == 1 ? "" : "s"))
+                        .withStyle(ChatFormatting.GRAY));
     }
 
-    private static Text itemLine(DisplayEntry entry) {
-        MutableText name = entry.stack().getName().copy().setStyle(nameStyle(entry));
+    private static Component itemLine(DisplayEntry entry) {
+        MutableComponent name = entry.stack().getHoverName().copy().setStyle(nameStyle(entry));
 
-        return Text.literal(BULLET)
-                .formatted(Formatting.DARK_GRAY)
+        return Component.literal(BULLET)
+                .withStyle(ChatFormatting.DARK_GRAY)
                 .append(name)
-                .append(Text.literal(" x").formatted(Formatting.GRAY))
-                .append(Text.literal(String.valueOf(entry.count())).formatted(Formatting.WHITE));
+                .append(Component.literal(" x").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(String.valueOf(entry.count())).withStyle(ChatFormatting.WHITE));
     }
 
     private static Style nameStyle(DisplayEntry entry) {
-        Style style = Style.EMPTY.withHoverEvent(new HoverEvent.ShowItem(entry.stack()));
+        Style style = Style.EMPTY.withHoverEvent(new HoverEvent.ShowItem(ItemStackTemplate.fromNonEmptyStack(entry.stack())));
 
         return switch (entry.rarity()) {
-            case VALUABLE -> style.withColor(Formatting.WHITE).withBold(true);
-            case RARE -> style.withColor(Formatting.WHITE);
-            case COMMON -> style.withColor(Formatting.GRAY);
+            case VALUABLE -> style.withColor(ChatFormatting.WHITE).withBold(true);
+            case RARE -> style.withColor(ChatFormatting.WHITE);
+            case COMMON -> style.withColor(ChatFormatting.GRAY);
         };
     }
 
@@ -100,11 +101,11 @@ public final class LootDropChatFormatter {
 
     private static final Comparator<DisplayEntry> ORDER = Comparator
             .comparingInt((DisplayEntry entry) -> entry.rarity().ordinal())
-            .thenComparing(entry -> Registries.ITEM.getId(entry.key().item()).toString())
+            .thenComparing(entry -> BuiltInRegistries.ITEM.getKey(entry.key().item()).toString())
             .thenComparingInt(DisplayEntry::count)
             .thenComparingInt(entry -> entry.key().components().hashCode());
 
-    private record MergeKey(Item item, ComponentMap components) {
+    private record MergeKey(Item item, DataComponentMap components) {
     }
 
     private record DisplayEntry(ItemStack stack, int count, LootRarity rarity, MergeKey key) {

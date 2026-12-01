@@ -3,9 +3,9 @@ package dev.yae.vaultforecast.session;
 import dev.yae.vaultforecast.generation.GenerationMethod;
 import dev.yae.vaultforecast.generation.VaultGenerationRequest;
 import dev.yae.vaultforecast.loot.VaultType;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtSizeTracker;
+import net.minecraft.nbt.NbtAccounter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,20 +45,20 @@ public final class VaultSessionStorage {
         }
 
         try {
-            NbtCompound root = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
+            CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
 
-            if (root.getInt(KEY_FORMAT, 0) != FORMAT) {
+            if (root.getIntOr(KEY_FORMAT, 0) != FORMAT) {
                 LOGGER.info("Ignoring the saved session at {}: it predates two-type sequences", file);
                 return Optional.empty();
             }
 
-            if (!session.equals(root.getString(KEY_SESSION, ""))) {
+            if (!session.equals(root.getStringOr(KEY_SESSION, ""))) {
                 LOGGER.warn("Ignoring the saved session at {}: it belongs to another session", file);
                 return Optional.empty();
             }
 
-            GenerationMethod method = GenerationMethod.fromId(root.getString(KEY_METHOD, "")).orElse(null);
-            int count = root.getInt(KEY_COUNT, 0);
+            GenerationMethod method = GenerationMethod.fromId(root.getStringOr(KEY_METHOD, "")).orElse(null);
+            int count = root.getIntOr(KEY_COUNT, 0);
             if (method == null || count < VaultGenerationRequest.MIN_COUNT || count > VaultGenerationRequest.MAX_COUNT) {
                 LOGGER.warn("Ignoring the saved session at {}: it has no usable method or count", file);
                 return Optional.empty();
@@ -71,7 +71,7 @@ public final class VaultSessionStorage {
                 candidates.put(type, positions);
             }
 
-            return Optional.of(new SavedSession(session, root.getLong(KEY_SEED, 0L), count, method, candidates));
+            return Optional.of(new SavedSession(session, root.getLongOr(KEY_SEED, 0L), count, method, candidates));
         } catch (IOException | RuntimeException exception) {
             LOGGER.warn("Could not read the saved session at {}", file, exception);
             return Optional.empty();
@@ -79,7 +79,7 @@ public final class VaultSessionStorage {
     }
 
     public void save(SavedSession saved) {
-        NbtCompound root = new NbtCompound();
+        CompoundTag root = new CompoundTag();
         root.putInt(KEY_FORMAT, FORMAT);
         root.putString(KEY_SESSION, saved.session());
         root.putLong(KEY_SEED, saved.seed());

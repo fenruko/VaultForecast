@@ -1,10 +1,10 @@
 package dev.yae.vaultforecast.generation.server;
 
 import dev.yae.vaultforecast.loot.VaultType;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtSizeTracker;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,31 +39,31 @@ public final class ServerSequenceCache {
         this.minecraftVersion = minecraftVersion;
     }
 
-    public Optional<Map<VaultType, List<NbtList>>> load(long seed, int count) {
+    public Optional<Map<VaultType, List<ListTag>>> load(long seed, int count) {
         Path file = fileFor(seed);
         if (!Files.isRegularFile(file)) {
             return Optional.empty();
         }
 
         try {
-            NbtCompound root = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
+            CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
 
-            if (root.getInt(KEY_FORMAT, 0) != FORMAT) {
+            if (root.getIntOr(KEY_FORMAT, 0) != FORMAT) {
                 LOGGER.info("Ignoring the sequence cache at {}: it predates two-type generation", file);
                 return Optional.empty();
             }
 
-            boolean matches = minecraftVersion.equals(root.getString(KEY_VERSION, ""))
-                    && METHOD.equals(root.getString(KEY_METHOD, ""))
-                    && root.getLong(KEY_SEED, 0L) == seed;
+            boolean matches = minecraftVersion.equals(root.getStringOr(KEY_VERSION, ""))
+                    && METHOD.equals(root.getStringOr(KEY_METHOD, ""))
+                    && root.getLongOr(KEY_SEED, 0L) == seed;
 
             if (!matches) {
                 return Optional.empty();
             }
 
-            Map<VaultType, List<NbtList>> result = new EnumMap<>(VaultType.class);
+            Map<VaultType, List<ListTag>> result = new EnumMap<>(VaultType.class);
             for (VaultType type : VaultType.values()) {
-                List<NbtList> sequence = readSequence(root, type, count);
+                List<ListTag> sequence = readSequence(root, type, count);
                 if (sequence == null) {
                     return Optional.empty();
                 }
@@ -77,15 +77,15 @@ public final class ServerSequenceCache {
         }
     }
 
-    private static List<NbtList> readSequence(NbtCompound root, VaultType type, int count) {
-        NbtList drops = root.getList(key(type)).orElse(null);
+    private static List<ListTag> readSequence(CompoundTag root, VaultType type, int count) {
+        ListTag drops = root.getList(key(type)).orElse(null);
         if (drops == null || drops.size() < count) {
             return null;
         }
 
-        List<NbtList> sequence = new ArrayList<>(count);
+        List<ListTag> sequence = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
-            NbtList items = drops.getList(index).orElse(null);
+            ListTag items = drops.getList(index).orElse(null);
             if (items == null) {
                 return null;
             }
@@ -95,10 +95,10 @@ public final class ServerSequenceCache {
         return sequence;
     }
 
-    public void store(long seed, Map<VaultType, List<NbtList>> drops) {
+    public void store(long seed, Map<VaultType, List<ListTag>> drops) {
         int count = -1;
         for (VaultType type : VaultType.values()) {
-            List<NbtList> sequence = drops.get(type);
+            List<ListTag> sequence = drops.get(type);
             if (sequence == null) {
                 LOGGER.warn("Refusing to cache an incomplete run for seed {}: no {} drops", seed, type.id());
                 return;
@@ -110,7 +110,7 @@ public final class ServerSequenceCache {
             count = sequence.size();
         }
 
-        NbtCompound root = new NbtCompound();
+        CompoundTag root = new CompoundTag();
         root.putInt(KEY_FORMAT, FORMAT);
         root.putString(KEY_VERSION, minecraftVersion);
         root.putString(KEY_METHOD, METHOD);
@@ -118,7 +118,7 @@ public final class ServerSequenceCache {
         root.putInt(KEY_COUNT, count);
 
         drops.forEach((type, sequence) -> {
-            NbtList serialised = new NbtList();
+            ListTag serialised = new ListTag();
             sequence.forEach(serialised::add);
             root.put(key(type), serialised);
         });
@@ -147,8 +147,8 @@ public final class ServerSequenceCache {
 
     private int storedCount(Path file) {
         try {
-            NbtCompound root = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
-            return root.getInt(KEY_FORMAT, 0) == FORMAT ? root.getInt(KEY_COUNT, 0) : 0;
+            CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+            return root.getIntOr(KEY_FORMAT, 0) == FORMAT ? root.getIntOr(KEY_COUNT, 0) : 0;
         } catch (IOException | RuntimeException exception) {
             return 0;
         }
