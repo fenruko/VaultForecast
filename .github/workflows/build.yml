@@ -16,7 +16,22 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
-      - run: ./gradlew build --stacktrace
+      - name: Build
+        shell: bash
+        run: |
+          set +e
+          ./gradlew build --console=plain > build-output.log 2>&1
+          result=$?
+          cat build-output.log
+          if [ "$result" -ne 0 ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          text = Path('build-output.log').read_text()[-50000:]
+          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print('::error title=Gradle build failed::' + text)
+          PY
+          fi
+          exit "$result"
       - uses: actions/upload-artifact@v4
         with:
           name: vaultforecast-26.3

@@ -13,7 +13,7 @@ public record LootEntry(Item item, int count, DataComponentMap components) {
         return new LootEntry(
                 stack.getItem(),
                 stack.getCount(),
-                stack.getComponents()
+                DataComponentMap.builder().addAll(stack.getComponents()).build()
         );
     }
 

@@ -4,7 +4,7 @@ import dev.yae.vaultforecast.loot.VaultType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtSizeTracker;
+import net.minecraft.nbt.NbtAccounter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,16 +46,16 @@ public final class ServerSequenceCache {
         }
 
         try {
-            CompoundTag root = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
+            CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
 
-            if (root.getInt(KEY_FORMAT, 0) != FORMAT) {
+            if (root.getIntOr(KEY_FORMAT, 0) != FORMAT) {
                 LOGGER.info("Ignoring the sequence cache at {}: it predates two-type generation", file);
                 return Optional.empty();
             }
 
-            boolean matches = minecraftVersion.equals(root.getString(KEY_VERSION, ""))
-                    && METHOD.equals(root.getString(KEY_METHOD, ""))
-                    && root.getLong(KEY_SEED, 0L) == seed;
+            boolean matches = minecraftVersion.equals(root.getStringOr(KEY_VERSION, ""))
+                    && METHOD.equals(root.getStringOr(KEY_METHOD, ""))
+                    && root.getLongOr(KEY_SEED, 0L) == seed;
 
             if (!matches) {
                 return Optional.empty();
@@ -147,8 +147,8 @@ public final class ServerSequenceCache {
 
     private int storedCount(Path file) {
         try {
-            CompoundTag root = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
-            return root.getInt(KEY_FORMAT, 0) == FORMAT ? root.getInt(KEY_COUNT, 0) : 0;
+            CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+            return root.getIntOr(KEY_FORMAT, 0) == FORMAT ? root.getIntOr(KEY_COUNT, 0) : 0;
         } catch (IOException | RuntimeException exception) {
             return 0;
         }

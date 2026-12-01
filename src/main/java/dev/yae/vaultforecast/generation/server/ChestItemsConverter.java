@@ -19,13 +19,13 @@ public final class ChestItemsConverter {
     private final RegistryOps<Tag> ops;
 
     public ChestItemsConverter(HolderLookup.Provider registries) {
-        this.ops = RegistryOps.of(NbtOps.INSTANCE, registries);
+        this.ops = RegistryOps.create(NbtOps.INSTANCE, registries);
     }
 
     public ListTag parseItems(String snbt, int index) throws VaultGenerationException {
         Tag parsed;
         try {
-            parsed = new TagParser(NbtOps.INSTANCE).read(snbt);
+            parsed = TagParser.create(NbtOps.INSTANCE).parseFully(snbt);
         } catch (CommandSyntaxException exception) {
             throw new VaultGenerationException(
                     "Could not read the loot the vanilla server reported for drop %d.".formatted(index + 1), exception);

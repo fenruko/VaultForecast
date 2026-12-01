@@ -7,7 +7,7 @@ import dev.yae.vaultforecast.loot.table.VaultLootTable;
 import dev.yae.vaultforecast.loot.table.VaultLootTables;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.RandomSequence;
+import net.minecraft.world.RandomSequence;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +31,7 @@ public final class VaultLootSequence {
             HolderLookup.Provider registries,
             IntConsumer progress
     ) {
-        RandomSource random = new RandomSequence(worldSeed, type.lootTable()).getSource();
+        RandomSource random = new RandomSequence(worldSeed, type.lootTable()).random();
         LootRollContext context = new LootRollContext(random, registries);
         VaultLootTable table = VaultLootTables.forType(type);
 
