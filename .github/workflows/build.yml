@@ -41,7 +41,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re, subprocess, zipfile
-          targets = {'VaultState', 'VaultState$1', 'VaultState$2', 'VaultState$3', 'VaultState$4', 'ItemStack', 'Items'}
+          targets = {'VaultState', 'VaultState$1', 'VaultState$2', 'VaultState$3', 'VaultState$4'}
           seen = set()
           for jar in Path.home().joinpath('.gradle/caches').rglob('*.jar'):
               try:
