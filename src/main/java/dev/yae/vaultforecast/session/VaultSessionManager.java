@@ -160,7 +160,7 @@ public final class VaultSessionManager {
 
     static void message(Minecraft client, String text, ChatFormatting colour) {
         if (client.player != null) {
-            client.player.displayClientMessage(Component.literal(text).withStyle(colour), false);
+            client.gui.getChat().addMessage(Component.literal(text).withStyle(colour));
         }
     }
 

@@ -26,12 +26,37 @@ jobs:
           if [ "$result" -ne 0 ]; then
             python3 - <<'PY'
           from pathlib import Path
-          text = Path('build-output.log').read_text()[-50000:]
-          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
-          print('::error title=Gradle build failed::' + text)
+          text = Path('build-output.log').read_text()[-80000:]
+          for start in range(0, len(text), 3000):
+              chunk = text[start:start + 3000]
+              chunk = chunk.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print('::error title=Gradle build failed::' + chunk)
           PY
           fi
           exit "$result"
+      - name: Inspect Minecraft APIs after a failed build
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess, zipfile
+          names = {'Util', 'VaultBlockEntity', 'VaultState', 'LevelEvent', 'Item', 'ItemEnchantments', 'LocalPlayer', 'HoverEvent', 'ItemStack', 'ItemStackTemplate', 'RandomSequence', 'TagParser', 'RegistryOps', 'CompoundTag', 'ListTag', 'PotionContents', 'EnchantmentHelper', 'ClientLevel', 'VaultBlock'}
+          for jar in Path.home().joinpath('.gradle/caches').rglob('*.jar'):
+              try:
+                  with zipfile.ZipFile(jar) as z:
+                      classes = [n for n in z.namelist() if n.startswith('net/minecraft/') and n.endswith('.class') and n.rsplit('/', 1)[-1][:-6] in names]
+                  if not any(c.endswith('/ItemStack.class') for c in classes):
+                      continue
+                  for cls in classes:
+                      result = subprocess.run(['javap', '-classpath', str(jar), cls[:-6].replace('/', '.')], capture_output=True, text=True)
+                      text = result.stdout
+                      for start in range(0, len(text), 3000):
+                          chunk = text[start:start + 3000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                          print('::notice title=Minecraft API::' + chunk)
+                  break
+              except zipfile.BadZipFile:
+                  pass
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: vaultforecast-26.3

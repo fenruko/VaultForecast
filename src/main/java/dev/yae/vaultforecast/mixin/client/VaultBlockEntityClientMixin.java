@@ -2,7 +2,7 @@ package dev.yae.vaultforecast.mixin.client;
 
 import dev.yae.vaultforecast.observation.VaultDropObserver;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.entity.VaultBlockEntity;
+import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.entity.vault.VaultClientData;
 import net.minecraft.world.level.block.entity.vault.VaultSharedData;
 import net.minecraft.core.BlockPos;

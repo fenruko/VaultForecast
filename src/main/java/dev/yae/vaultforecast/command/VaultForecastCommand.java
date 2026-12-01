@@ -37,7 +37,7 @@ public final class VaultForecastCommand {
     private static final LootDropChatFormatter FORMATTER = new LootDropChatFormatter();
 
     public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
-        dispatcher.register(VaultForecastCommandTree.build(new VaultForecastCommandTree.InteractionHandlers<>(
+        dispatcher.register(VaultForecastCommandTree.build(new VaultForecastCommandTree.Handlers<>(
                 VaultForecastCommand::seed,
                 VaultForecastCommand::load,
                 VaultForecastCommand::count,
@@ -362,7 +362,7 @@ public final class VaultForecastCommand {
 
         private void send(Component text) {
             if (client.player != null) {
-                client.player.displayClientMessage(text, false);
+                client.gui.getChat().addMessage(text);
             }
         }
     }

@@ -33,7 +33,7 @@ public final class NormalVaultLootTables {
             Pool.of(
                     LootNumber.constant(1),
                     Entry.item(Items.EMERALD, 3, ItemModifier.setCount(LootNumber.uniform(2, 4))),
-                    Entry.item(Items.SHIELD, 3, ItemModifier.setDamageValue(LootNumber.uniformFloat(0.5F, 1.0F))),
+                    Entry.item(Items.SHIELD, 3, ItemModifier.setDamage(LootNumber.uniformFloat(0.5F, 1.0F))),
                     Entry.item(Items.BOW, 3,
                             ItemModifier.enchantWithLevels(LootNumber.uniform(5, 15), EnchantmentTags.ON_RANDOM_LOOT)),
                     Entry.item(Items.CROSSBOW, 2,

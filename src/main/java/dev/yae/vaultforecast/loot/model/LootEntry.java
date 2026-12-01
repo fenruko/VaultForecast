@@ -19,7 +19,7 @@ public record LootEntry(Item item, int count, DataComponentMap components) {
 
     public ItemStack toStack() {
         ItemStack stack = new ItemStack(item, count);
-        DataComponentMap defaults = item.getComponents();
+        DataComponentMap defaults = new ItemStack(item).getComponents();
 
         for (TypedDataComponent<?> component : components) {
             if (!Objects.equals(defaults.get(component.type()), component.value())) {

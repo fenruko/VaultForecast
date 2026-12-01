@@ -8,7 +8,7 @@ import dev.yae.vaultforecast.session.VaultSessionManager;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.VaultBlock;
-import net.minecraft.world.level.block.state.properties.VaultState;
+import net.minecraft.world.level.block.entity.vault.VaultState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -19,7 +19,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelEvent;
+import net.minecraft.world.level.block.LevelEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,7 +57,7 @@ public final class VaultDropObserver {
             return Optional.empty();
         }
 
-        return Optional.of(state.get(VaultBlock.OMINOUS) ? VaultType.OMINOUS : VaultType.NORMAL);
+        return Optional.of(state.getValue(VaultBlock.OMINOUS) ? VaultType.OMINOUS : VaultType.NORMAL);
     }
 
     public void onBlockInteract(Level world, BlockPos pos, ItemStack heldStack) {
@@ -101,7 +101,7 @@ public final class VaultDropObserver {
             return;
         }
 
-        VaultState vaultState = state.get(VaultBlock.VAULT_STATE);
+        VaultState vaultState = state.getValue(VaultBlock.VAULT_STATE);
         boolean ejecting = vaultState == VaultState.UNLOCKING || vaultState == VaultState.EJECTING;
 
         if (ejecting) {
@@ -255,7 +255,7 @@ public final class VaultDropObserver {
     private static void message(Component text) {
         Minecraft client = Minecraft.getInstance();
         if (client.player != null) {
-            client.player.displayClientMessage(text, false);
+            client.gui.getChat().addMessage(text);
         }
     }
 
