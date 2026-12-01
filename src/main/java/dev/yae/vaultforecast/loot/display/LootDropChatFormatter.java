@@ -7,6 +7,7 @@ import dev.yae.vaultforecast.loot.rarity.LootRarityClassifier;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
@@ -68,7 +69,7 @@ public final class LootDropChatFormatter {
     }
 
     private static Style nameStyle(DisplayEntry entry) {
-        Style style = Style.EMPTY.withHoverEvent(new HoverEvent.ShowItem(entry.stack().asTemplate()));
+        Style style = Style.EMPTY.withHoverEvent(new HoverEvent.ShowItem(ItemStackTemplate.fromNonEmptyStack(entry.stack())));
 
         return switch (entry.rarity()) {
             case VALUABLE -> style.withColor(ChatFormatting.WHITE).withBold(true);

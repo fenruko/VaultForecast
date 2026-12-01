@@ -34,26 +34,27 @@ jobs:
           PY
           fi
           exit "$result"
-      - name: Inspect Minecraft APIs after a failed build
-        if: failure()
+      - name: Inspect mixin target signatures
+        if: always()
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import subprocess, zipfile
-          names = {'ItemEnchantments', 'ItemStackTemplate', 'ItemStack', 'VaultBlock', 'LevelEvent', 'PotionContents', 'ClientLevel', 'MultiPlayerGameMode', 'VaultBlockEntity$Client', 'VaultState'}
+          names = {'ClientLevel', 'MultiPlayerGameMode', 'VaultBlockEntity$Client'}
+          seen = set()
           for jar in Path.home().joinpath('.gradle/caches').rglob('*.jar'):
               try:
                   with zipfile.ZipFile(jar) as z:
                       classes = [n for n in z.namelist() if n.startswith('net/minecraft/') and n.endswith('.class') and n.rsplit('/', 1)[-1][:-6] in names]
-                  if not any(c.endswith('/ItemStack.class') for c in classes):
-                      continue
                   for cls in classes:
+                      if cls in seen:
+                          continue
+                      seen.add(cls)
                       result = subprocess.run(['javap', '-classpath', str(jar), cls[:-6].replace('/', '.')], capture_output=True, text=True)
                       text = '\n'.join(line for line in result.stdout.splitlines() if any(key.lower() in line.lower() for key in ('class ', 'interface ', 'template', 'keySet', 'enchant', 'Potion', 'STATE', 'VAULT', 'levelEvent', 'useItemOn', 'tick(', 'Holder<')))
                       for start in range(0, len(text), 3000):
                           chunk = text[start:start + 3000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
                           print('::notice title=Minecraft API::' + chunk)
-                  break
               except zipfile.BadZipFile:
                   pass
           PY

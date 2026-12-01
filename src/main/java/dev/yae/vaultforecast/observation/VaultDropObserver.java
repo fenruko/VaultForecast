@@ -112,7 +112,7 @@ public final class VaultDropObserver {
     }
 
     public void onWorldEvent(Level world, int eventId, BlockPos pos) {
-        if (eventId != LevelEvent.PARTICLES_VAULT_EJECT_ITEM || !watching.containsKey(pos)) {
+        if (eventId != LevelEvent.ANIMATION_VAULT_EJECT_ITEM || !watching.containsKey(pos)) {
             return;
         }
 
